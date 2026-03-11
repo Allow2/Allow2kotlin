@@ -90,7 +90,7 @@ daemon.openApp()  // triggers pairing if unpaired
 | **Allow2Checker** | `Allow2Checker.kt` | Permission check loop with per-activity enforcement and stacking |
 | **Allow2Warnings** | `Allow2Warnings.kt` | Configurable progressive warning scheduler |
 | **Allow2Offline** | `Allow2Offline.kt` | Response cache, grace period, deny-by-default fallback |
-| **Allow2Request** | `Allow2Request.kt` | "Request More Time" flow with polling |
+| **Allow2Request** | `Allow2Request.kt` | Request flow (more time, day type change, ban lift) with polling |
 | **Allow2Updates** | `Allow2Updates.kt` | Poll for children, quota, ban, and day type changes |
 | **Allow2Feedback** | `Allow2Feedback.kt` | Submit/load/reply to feedback discussions |
 | **Allow2Event** | `Allow2Event.kt` | Sealed class with 28 event types + Allow2State enum |
@@ -202,7 +202,7 @@ The SDK follows the Allow2 Device Operational Lifecycle:
 3. **Parent Access** -- parent verifies via their Allow2 app (iOS/Android), web portal, or locally with PIN for unrestricted mode
 4. **Permission Checks** (continuous) -- POST to service URL every 30-60s with `log: true`
 5. **Warnings & Countdowns** -- progressive alerts before blocking
-6. **Request More Time** -- child requests, parent approves/denies from their phone (also works offline)
+6. **Requests** -- child requests changes (more time, day type change, ban lift), parent approves/denies from their phone (also works offline via voice codes)
 7. **Feedback** -- bug reports and feature requests sent directly to you, the developer
 
 Events are delivered via Kotlin SharedFlow (reactive) and an optional Allow2Listener callback interface (imperative). The daemon manages all state transitions through the Allow2State enum: `UNPAIRED -> PAIRING -> PAIRED -> ENFORCING | PARENT`.
@@ -217,7 +217,7 @@ On the device side:
 
 - **Cached permissions** -- the last successful check result is cached locally. During a configurable grace period (default 5 minutes), the device continues to enforce the cached result.
 - **Deny-by-default** -- after the grace period expires without connectivity, all activities are blocked. This prevents children from bypassing controls by disabling Wi-Fi or enabling airplane mode.
-- **Request More Time (offline)** -- children can still submit requests even when the device is offline. The request is presented to the parent via their app or a voice code that can be read over the phone. The parent approves or denies from their end, and the device applies the result when connectivity resumes (or immediately via a voice code response entered locally).
+- **Requests (offline)** -- children can still submit all request types (more time, day type change, ban lift) even when the device is offline. The request is presented to the parent via their app or a voice code that can be read over the phone. The parent approves or denies from their end, and the device applies the result when connectivity resumes (or immediately via a voice code response entered locally).
 - **Automatic resync** -- when the device comes back online, it immediately fetches the latest permissions, processes any queued requests, and resumes normal check polling.
 
 This means a paired device is never "unmanageable" -- the parent always has control, regardless of the device's network state.
